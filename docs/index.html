@@ -1,0 +1,317 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>广告投放分析：投放规模与回报效率必须联合判断</title>
+<script>
+(() => {
+  const themes = ["ocean", "plum", "forest", "midnight", "terracotta", "graphite"];
+  const modeKey = "ad-report-theme-mode";
+  const fixedKey = "ad-report-theme-fixed";
+  const bagKey = "ad-report-theme-bag";
+  const randomInt = (ceiling) => {
+    if (!globalThis.crypto?.getRandomValues) return Math.floor(Math.random() * ceiling);
+    const range = 0x100000000;
+    const limit = range - (range % ceiling);
+    const value = new Uint32Array(1);
+    do { crypto.getRandomValues(value); } while (value[0] >= limit);
+    return value[0] % ceiling;
+  };
+  const shuffle = (items) => {
+    for (let i = items.length - 1; i > 0; i--) {
+      const j = randomInt(i + 1);
+      [items[i], items[j]] = [items[j], items[i]];
+    }
+    return items;
+  };
+  const drawBalanced = () => {
+    let bag = [];
+    try {
+      const stored = JSON.parse(localStorage.getItem(bagKey) || "[]");
+      if (Array.isArray(stored) && new Set(stored).size === stored.length && stored.every((item) => themes.includes(item))) {
+        bag = stored;
+      }
+    } catch {}
+    if (!bag.length) bag = shuffle([...themes]);
+    const theme = bag.pop();
+    try { localStorage.setItem(bagKey, JSON.stringify(bag)); } catch {}
+    return theme;
+  };
+  let mode = "random";
+  let active;
+  try {
+    const storedMode = localStorage.getItem(modeKey);
+    if (storedMode === "fixed" || storedMode === "random") mode = storedMode;
+    if (mode === "fixed") active = localStorage.getItem(fixedKey);
+  } catch {}
+  if (!themes.includes(active)) {
+    mode = "random";
+    active = drawBalanced();
+  }
+  try { localStorage.setItem(modeKey, mode); } catch {}
+  document.documentElement.dataset.theme = active;
+  window.__adReportTheme = { themes, mode, active, drawBalanced, modeKey, fixedKey };
+})();
+</script>
+<style>
+:root{
+  --navy:#0b2b45;--navy-2:#153b58;--teal:#008f76;--teal-soft:#eaf5f2;--blue:#0877b5;--orange:#e87924;
+  --ink:#102c43;--muted:#607789;--line:#d7e2e6;--page:#edf2f1;--white:#fff;--hero:#fff;
+  --panel:#f8fbfa;--panel-2:#f8fafb;--explain:#f5faf8;--decline:#c54c43;--quiet:#8da0ad;
+  --summary-accent:#71d6bf;--summary-text:#fff;--summary-muted:#d6e3eb;--footer-text:#afc2cf;
+  --ring-1:#e5f2ef;--ring-2:#f1f8f6;--decor-radius:50%;--shadow:rgba(11,43,69,.12);
+  --chart-1:#0877b5;--chart-2:#008f76;--chart-3:#e87924;--chart-4:#6faf9e;--chart-text:#102c43;
+  --sans:"Noto Sans SC","Microsoft YaHei",Arial,sans-serif;
+  --display:var(--sans);--mono:"IBM Plex Mono",Consolas,monospace
+}
+:root[data-theme="plum"]{
+  --navy:#42284f;--navy-2:#5d3b68;--teal:#8a4f79;--teal-soft:#f5eef5;--blue:#7256a8;--orange:#c99a52;
+  --ink:#3d2947;--muted:#76677d;--line:#e4d9e5;--page:#f1edf2;--white:#fff;--hero:#fff;
+  --panel:#faf7fa;--panel-2:#f8f4f8;--explain:#f7f1f6;--decline:#b94d5d;--quiet:#9b8b9f;
+  --summary-accent:#e3b96f;--summary-text:#fffaf5;--summary-muted:#eadfeb;--footer-text:#dacadd;
+  --ring-1:#eee5f1;--ring-2:#faf4eb;--shadow:rgba(66,40,79,.13);
+  --chart-1:#7256a8;--chart-2:#8a4f79;--chart-3:#c99a52;--chart-4:#ae8ab0;--chart-text:#3d2947;
+  --display:"Source Han Serif SC","Noto Serif SC","Songti SC",SimSun,serif
+}
+:root[data-theme="forest"]{
+  --navy:#123e32;--navy-2:#1d5545;--teal:#9b6b18;--teal-soft:#f2f1e5;--blue:#527c6a;--orange:#bd6d3c;
+  --ink:#173d34;--muted:#69766b;--line:#d9dccb;--page:#e9e9df;--white:#fffdf7;--hero:#fffdf7;
+  --panel:#f5f5ec;--panel-2:#f7f6ef;--explain:#f3f3e7;--decline:#a94f39;--quiet:#899187;
+  --summary-accent:#d2a74e;--summary-text:#fffdf5;--summary-muted:#dce7df;--footer-text:#c6d8ce;
+  --ring-1:#e7e5cf;--ring-2:#f2ead5;--decor-radius:0;--shadow:rgba(18,62,50,.12);
+  --chart-1:#527c6a;--chart-2:#9b6b18;--chart-3:#bd6d3c;--chart-4:#8aa596;--chart-text:#173d34;
+  --display:"Source Han Serif SC","Noto Serif SC","Songti SC",SimSun,serif
+}
+:root[data-theme="midnight"]{
+  --navy:#0d1d38;--navy-2:#172a4e;--teal:#45d7e8;--teal-soft:#11243f;--blue:#846dff;--orange:#ff9b70;
+  --ink:#edf4ff;--muted:#9cacbf;--line:#263b59;--page:#020817;--white:#081426;--hero:#081426;
+  --panel:#0d1b31;--panel-2:#0c192c;--explain:#0d2038;--decline:#ff777d;--quiet:#7689a1;
+  --summary-accent:#58dce9;--summary-text:#f6f9ff;--summary-muted:#b6c4d7;--footer-text:#8498b2;
+  --ring-1:#1d2d6d;--ring-2:#172655;--shadow:rgba(0,0,0,.4);
+  --chart-1:#45d7e8;--chart-2:#846dff;--chart-3:#ff9b70;--chart-4:#4fa9c6;--chart-text:#dce8f8
+}
+:root[data-theme="terracotta"]{
+  --navy:#4e3038;--navy-2:#68434b;--teal:#b66069;--teal-soft:#f8ece9;--blue:#687b94;--orange:#d69478;
+  --ink:#213449;--muted:#71808b;--line:#e8dad6;--page:#f2eeea;--white:#fffcf9;--hero:#fffcf9;
+  --panel:#fbf6f3;--panel-2:#faf5f2;--explain:#f8efec;--decline:#b84b55;--quiet:#9b8e8c;
+  --summary-accent:#eab0a0;--summary-text:#fffaf8;--summary-muted:#f1e2dd;--footer-text:#e6d3d2;
+  --ring-1:#f2dcd7;--ring-2:#f9ece8;--shadow:rgba(78,48,56,.12);
+  --chart-1:#687b94;--chart-2:#b66069;--chart-3:#d69478;--chart-4:#a88e9a;--chart-text:#213449
+}
+:root[data-theme="graphite"]{
+  --navy:#40575a;--navy-2:#526b6d;--teal:#748b76;--teal-soft:#eef3ee;--blue:#647e8a;--orange:#c29b71;
+  --ink:#293b45;--muted:#718087;--line:#dce3df;--page:#eef1ef;--white:#fff;--hero:#fff;
+  --panel:#f7f9f7;--panel-2:#f6f8f7;--explain:#f0f4f0;--decline:#b75e59;--quiet:#8b9692;
+  --summary-accent:#c7d4b9;--summary-text:#fafcfa;--summary-muted:#e0e8e4;--footer-text:#d3ded9;
+  --ring-1:#e3e9e4;--ring-2:#f0f3f0;--shadow:rgba(41,59,69,.12);
+  --chart-1:#647e8a;--chart-2:#748b76;--chart-3:#c29b71;--chart-4:#9caf9d;--chart-text:#293b45
+}
+*{box-sizing:border-box}
+html{background:var(--page);transition:background .2s ease}
+body{margin:0;background:var(--page);color:var(--ink);font:15px/1.72 var(--sans)}
+.page{max-width:1180px;margin:18px auto;background:var(--white);box-shadow:0 18px 46px var(--shadow);overflow:hidden}
+.theme-control{position:fixed;z-index:20;top:28px;right:max(16px,calc((100vw - 1180px)/2 + 18px));display:flex;align-items:center;gap:8px;padding:7px 9px;background:var(--white);border:1px solid var(--line);color:var(--muted);box-shadow:0 8px 24px var(--shadow);font:700 10px/1.3 var(--mono)}
+.theme-control select{border:0;outline:0;background:transparent;color:var(--ink);font:700 11px/1.3 var(--sans);cursor:pointer}
+.theme-current{padding-left:8px;border-left:1px solid var(--line);white-space:nowrap}
+.report-header{position:relative;min-height:380px;padding:64px 66px;background:var(--hero);overflow:hidden}
+.report-header:before,.report-header:after{content:"";position:absolute;border-radius:var(--decor-radius);border:54px solid var(--ring-1);right:-70px;top:-155px;width:330px;height:330px}
+.report-header:after{right:-5px;top:-90px;width:200px;height:200px;border-width:34px;border-color:var(--ring-2)}
+.header-inner{position:relative;z-index:1;max-width:820px}
+.brandline{color:var(--teal);font:700 12px/1.4 var(--mono);letter-spacing:.1em;margin-bottom:28px}
+.report-header h1{margin:0;max-width:830px;font:800 clamp(34px,4.8vw,58px)/1.18 var(--display);letter-spacing:-.03em}
+.meta{max-width:820px;margin-top:24px;color:var(--muted);font-size:14px}
+.summary-band{background:var(--navy);color:var(--summary-text);padding:44px 66px 52px}
+.summary-band h2{margin:0 0 22px;font:700 26px/1.3 var(--display)}
+.summary-band h2 span{color:var(--summary-accent)}
+.findings{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));border-top:1px solid rgba(255,255,255,.2);border-left:1px solid rgba(255,255,255,.2)}
+.finding{min-height:190px;padding:20px 18px;border-right:1px solid rgba(255,255,255,.2);border-bottom:1px solid rgba(255,255,255,.2)}
+.finding h3{margin:0 0 12px;color:var(--summary-accent);font-size:17px;line-height:1.45}
+.finding p{margin:0;color:var(--summary-muted);font-size:12px;line-height:1.7}
+.content{padding:0 66px 78px}
+.overview-section{padding-top:52px}
+.section-heading{display:flex;align-items:flex-end;justify-content:space-between;border-bottom:2px solid var(--navy);padding-bottom:12px;margin-bottom:24px}
+.section-heading h2{margin:0;font:700 29px/1.25 var(--display)}
+.section-heading span{color:var(--teal);font:700 11px/1.4 var(--mono);letter-spacing:.1em}
+.diagnosis-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}
+.diagnosis{border-top:3px solid var(--teal);background:var(--panel);padding:20px;min-height:155px}
+.diagnosis span{color:var(--teal);font:700 11px/1.4 var(--mono)}
+.diagnosis h3{margin:12px 0 7px;font-size:18px}
+.diagnosis p{margin:0;color:var(--muted);font-size:13px}
+.kpis{display:grid;grid-template-columns:repeat(4,1fr);border-top:1px solid var(--line);border-left:1px solid var(--line)}
+.kpi{min-height:190px;padding:20px;border-right:1px solid var(--line);border-bottom:1px solid var(--line)}
+.kpi-top{display:flex;justify-content:space-between;gap:8px;color:var(--muted);font-size:12px}
+.kpi-top b{font-size:11px}.kpi-top b.上升{color:var(--teal)}.kpi-top b.下降{color:var(--decline)}
+.kpi>strong{display:block;margin:20px 0 9px;color:var(--teal);font-size:34px;line-height:1;font-variant-numeric:tabular-nums}
+.compare{padding-top:9px;border-top:1px solid var(--line);font:600 11px/1.5 var(--mono)}
+.kpi p{margin:12px 0 8px;color:var(--muted);font-size:12px}.kpi small{color:var(--quiet);font-size:10px}
+.story-section{padding:68px 0 52px;border-top:18px solid var(--page)}
+.story-index{color:var(--teal);font:800 11px/1.4 var(--mono);letter-spacing:.11em;text-transform:uppercase}
+.business-question{display:flex;gap:18px;align-items:flex-start;margin:18px 0 8px;color:var(--muted)}
+.business-question span{flex:none;color:var(--teal);font:700 11px/1.5 var(--mono);padding-top:3px}
+.business-question p{margin:0;font-weight:600}
+.story-section>h2{max-width:900px;margin:10px 0 18px;font:700 31px/1.3 var(--display);letter-spacing:-.02em}
+.conclusion-callout{display:grid;grid-template-columns:52px 1fr;gap:12px;border-left:4px solid var(--teal);background:var(--teal-soft);padding:15px 18px;margin-bottom:20px}
+.conclusion-callout strong{color:var(--teal)}.conclusion-callout p{margin:0}
+.key-data{display:grid;grid-template-columns:110px 1fr;border-top:1px solid var(--line);border-bottom:1px solid var(--line);margin-bottom:26px}
+.key-data h3{margin:0;padding:15px 0;font-size:13px}
+.key-data ul{display:grid;grid-template-columns:repeat(3,1fr);gap:1px;margin:0;padding:0;list-style:none;background:var(--line)}
+.key-data li{background:var(--white);padding:15px;font-weight:700;color:var(--teal)}
+.story-figures{margin-top:8px}
+.analysis-row{display:grid;grid-template-columns:minmax(0,1.62fr) minmax(290px,1fr);border-top:2px solid var(--navy);margin-bottom:30px}
+.chart-card{margin:0;padding:22px 26px 18px 0}.chart-card header{position:relative;padding-right:100px}
+.chart-label{color:var(--teal);font:800 11px/1.4 var(--mono)}
+.chart-card h3{margin:9px 0 4px;font-size:18px}
+.chart-card header p{margin:0;color:var(--muted);font-size:12px}
+.chart-card header span{position:absolute;right:0;top:0;color:var(--quiet);font:600 10px/1.4 var(--mono)}
+.chart-card svg{display:block;width:100%;height:auto;margin:16px 0}
+.chart-card svg [fill="#0877B5"]{fill:var(--chart-1)!important}.chart-card svg [stroke="#0877B5"]{stroke:var(--chart-1)!important}
+.chart-card svg [fill="#008F76"]{fill:var(--chart-2)!important}.chart-card svg [stroke="#008F76"]{stroke:var(--chart-2)!important}
+.chart-card svg [fill="#E87924"]{fill:var(--chart-3)!important}.chart-card svg [stroke="#E87924"]{stroke:var(--chart-3)!important}
+.chart-card svg [fill="#6FAF9E"]{fill:var(--chart-4)!important}.chart-card svg [stroke="#6FAF9E"]{stroke:var(--chart-4)!important}
+.chart-card svg [fill="#102C43"]{fill:var(--chart-text)!important}.chart-card svg [stroke="#102C43"]{stroke:var(--chart-text)!important}
+.chart-card svg [stroke="#D7E2E6"]{stroke:var(--line)!important}
+.chart-card figcaption{border-top:1px solid var(--line);padding-top:11px}
+.chart-card figcaption strong{color:var(--teal);font-size:12px}
+.chart-card figcaption p{margin:4px 0;color:var(--muted);font-size:12px}.chart-card figcaption small{color:var(--quiet);font-size:10px}
+.side-table{border-left:1px solid var(--line);padding:24px 0 0 24px;overflow:auto}
+table{width:100%;border-collapse:collapse;font-size:11px;font-variant-numeric:tabular-nums}
+th{text-align:left;color:var(--muted);font:700 10px/1.4 var(--mono);border-bottom:1px solid var(--navy);padding:9px 7px}
+td{border-bottom:1px solid var(--line);padding:10px 7px}
+.story-explanation{border-left:4px solid var(--teal);background:var(--explain);padding:14px 18px;margin:18px 0}
+.story-explanation h3,.story-layers h3,.story-boundaries h3{margin:0 0 7px;font-size:14px}
+.story-explanation p{margin:0;color:var(--muted)}
+.story-layers{margin-top:24px}.story-layers ul{display:grid;grid-template-columns:repeat(2,1fr);gap:14px;margin:0;padding:0;list-style:none}
+.story-layers li{border-top:3px solid var(--blue);background:var(--panel-2);padding:16px;color:var(--muted)}
+.story-boundaries{margin-top:24px;border-top:1px solid var(--line);padding-top:15px}
+.story-boundaries ul{margin:0;padding-left:19px;color:var(--muted);font-size:12px}
+.notes-section{padding-top:64px;border-top:18px solid var(--page)}
+.notes{color:var(--muted);font-size:12px}.notes li{margin:7px 0}
+.report-footer{display:flex;justify-content:space-between;background:var(--navy);color:var(--footer-text);padding:16px 66px;font:600 10px/1.4 var(--mono);letter-spacing:.08em}
+@media(max-width:980px){.findings{grid-template-columns:repeat(2,1fr)}.kpis{grid-template-columns:repeat(2,1fr)}.diagnosis-grid{grid-template-columns:repeat(2,1fr)}}
+@media(max-width:760px){
+  .page{margin:0}.theme-control{top:10px;right:10px;padding:6px}.theme-control label,.theme-current{display:none}
+  .report-header{min-height:330px;padding:64px 24px 42px}.summary-band,.content{padding-left:24px;padding-right:24px}
+  .findings,.diagnosis-grid,.kpis,.key-data ul,.story-layers ul{grid-template-columns:1fr}.finding{min-height:auto}
+  .analysis-row{grid-template-columns:1fr}.side-table{border-left:0;border-top:1px solid var(--line);padding:18px 0}
+  .chart-card{padding-right:0}.key-data{grid-template-columns:1fr}.key-data h3{padding-bottom:6px}
+  .story-section>h2{font-size:25px}.business-question{display:block}.business-question span{display:block;margin-bottom:5px}
+  .conclusion-callout{grid-template-columns:1fr}.report-footer{padding:15px 24px}.report-footer span:last-child{display:none}
+}
+@media print{
+  html,body{background:#fff}.page{max-width:none;margin:0;box-shadow:none}.theme-control{display:none}
+  .summary-band,.report-footer{-webkit-print-color-adjust:exact;print-color-adjust:exact}.analysis-row,.story-layers,.conclusion-callout{break-inside:avoid}
+}
+</style>
+</head>
+<body>
+<div class="theme-control">
+  <label for="themeSelect">报告风格</label>
+  <select id="themeSelect" aria-label="选择报告风格">
+    <option value="random">随机均衡</option>
+    <option value="ocean">海盐蓝绿</option>
+    <option value="plum">柔和紫金</option>
+    <option value="forest">森林琥珀</option>
+    <option value="midnight">午夜靛蓝</option>
+    <option value="terracotta">杏桃玫瑰</option>
+    <option value="graphite">雾灰鼠尾草</option>
+  </select>
+  <span class="theme-current" id="themeCurrent" aria-live="polite"></span>
+</div>
+<main class="page">
+<header class="report-header"><div class="header-inner"><div class="brandline">广告数据分析 · 人工审核版</div><h1>广告投放分析：投放规模与回报效率必须联合判断</h1><div class="meta">2026-05-16 至 2026-06-29，对比 2026-04-01 至 2026-05-15（各 45 个日历日）｜生成时间 2026-07-28 18:05</div></div></header>
+<section class="summary-band"><h2><span>核心结论：</span>本期广告投放的主要变化</h2><div class="findings"><article class="finding"><h3>投放规模与回报效率必须联合判断</h3><p>本期广告消耗 ¥164,250，较上一等长周期 +40.4%；ROAS 为 5.79x，变化 -28.3%，CPA 为 ¥146.00。</p></article><article class="finding"><h3>点击效率不能替代对转化质量的判断</h3><p>本期CTR为 2.47%、CPC为 ¥0.67、点击转化率为 0.46%；从曝光到归因转化的总体转化率为 0.011%。</p></article><article class="finding"><h3>广告系列之间的规模与效率分化需要优先复核</h3><p>本期最高ROAS系列为“再营销”(10.00x，消耗 ¥22,500)；最低为“广泛拓新”(3.27x，消耗 ¥67,500)。</p></article><article class="finding"><h3>广告归因结果需要与实际订单价值交叉核对</h3><p>本期完成订单成交额为 ¥808,950，订单完成率 84.9%、取消率 10.0%、客单价 ¥847；在商品成本覆盖 82.5% 的成交额范围内，理论毛利为 ¥349,350。</p></article><article class="finding"><h3>注册渠道不能直接替代广告获客渠道</h3><p>本期有 1,125 条订单记录可同时核对注册渠道与订单归因渠道，其中名称一致 315 条，占 28.0%；其余 810 条存在跨渠道或口径差异。</p></article></div></section>
+<div class="content">
+<section class="overview-section"><div class="section-heading"><h2>可能性诊断</h2><span>DIAGNOSIS</span></div><div class="diagnosis-grid"><article class="diagnosis"><span>数据支持</span><h3>预算结构变化</h3><p>消耗可能向不同回报水平的广告系列迁移。</p></article><article class="diagnosis"><span>部分支持</span><h3>点击后承接变化</h3><p>转化率变化可能放大或抵消点击成本变化。</p></article><article class="diagnosis"><span>数据支持</span><h3>素材与受众匹配</h3><p>CTR和CPC变化可能来自素材吸引力或竞价环境。</p></article><article class="diagnosis"><span>部分支持</span><h3>站内转化承接</h3><p>点击后的流量质量或页面承接可能改变最终转化。</p></article><article class="diagnosis"><span>数据支持</span><h3>预算分配</h3><p>预算集中度可能推动整体ROAS变化。</p></article><article class="diagnosis"><span>部分支持</span><h3>受众或素材差异</h3><p>系列表现差异可能来自其下广告组与素材组合。</p></article><article class="diagnosis"><span>数据支持</span><h3>订单履约</h3><p>取消或未完成订单会使广告归因收入高于可实现成交价值。</p></article><article class="diagnosis"><span>部分支持</span><h3>商品结构</h3><p>不同品类的客单价和理论毛利结构可能造成收入与利润方向不一致。</p></article><article class="diagnosis"><span>数据支持</span><h3>跨渠道转化</h3><p>用户可能通过一个渠道注册，在后续由另一个广告渠道促成订单。</p></article><article class="diagnosis"><span>部分支持</span><h3>字段定义差异</h3><p>两个渠道字段可能采用不同归类规则或归因窗口。</p></article></div></section>
+<section class="overview-section"><div class="section-heading"><h2>主要指标</h2><span>CORE METRICS</span></div><div class="kpis"><article class="kpi"><div class="kpi-top"><span>广告消耗</span><b class="上升">上升</b></div><strong>¥164,250</strong><div class="compare">对比 ¥117,000｜+47,250.00｜+40.4%</div><p>衡量投放规模；需与ROAS和CPA共同判断扩量质量。</p><small>归因边界：仅关联</small></article><article class="kpi"><div class="kpi-top"><span>广告支出回报 ROAS</span><b class="下降">下降</b></div><strong>5.79x</strong><div class="compare">对比 8.08x｜-2.28｜-28.3%</div><p>衡量每一元广告消耗带来的归因收入。</p><small>归因边界：已归因</small></article><article class="kpi"><div class="kpi-top"><span>点击率 CTR</span><b class="上升">上升</b></div><strong>2.47%</strong><div class="compare">对比 2.12%｜+0.36 个百分点</div><p>衡量素材与受众产生点击的效率；不代表成交质量。</p><small>归因边界：仅关联</small></article><article class="kpi"><div class="kpi-top"><span>单次转化成本 CPA</span><b class="上升">上升</b></div><strong>¥146.00</strong><div class="compare">对比 ¥113.04｜+32.96｜+29.2%</div><p>衡量获得一次广告归因转化的成本。</p><small>归因边界：已归因</small></article><article class="kpi"><div class="kpi-top"><span>完成订单成交额</span><b class="下降">下降</b></div><strong>¥808,950</strong><div class="compare">对比 ¥878,200｜-69,250.00｜-7.9%</div><p>连接广告归因收入与实际完成订单规模，用于发现口径差异。</p><small>归因边界：仅关联</small></article><article class="kpi"><div class="kpi-top"><span>订单完成率</span><b class="下降">下降</b></div><strong>84.9%</strong><div class="compare">对比 92.9%｜-8.06 个百分点</div><p>反映下单后的履约质量；完成率下降会削弱广告带来的实际价值。</p><small>归因边界：仅关联</small></article></div></section>
+<section class="story-section">
+    <div class="story-index">01 / 投放规模与回报</div>
+    <div class="business-question"><span>业务问题</span><p>本期扩量是否带来了相匹配的广告回报？</p></div>
+    <h2>投放规模与回报效率必须联合判断</h2>
+    <div class="conclusion-callout"><strong>结论</strong><p>本期广告消耗 ¥164,250，较上一等长周期 +40.4%；ROAS 为 5.79x，变化 -28.3%，CPA 为 ¥146.00。</p></div>
+    <div class="key-data"><h3>关键数据</h3><ul><li>广告消耗 ¥164,250，较上一周期 +40.4%</li><li>ROAS 5.79x，较上一周期 -28.3%</li><li>CPA ¥146.00</li></ul></div>
+    <div class="story-figures"><div class="analysis-row"><figure class="chart-card"><header><div class="chart-label">图表 01</div><h3>周度消耗与ROAS的同步关系</h3><p>判断扩量是否同步保持回报效率</p><span>左轴：人民币元；右轴：倍</span></header><svg viewBox="0 0 760 310" role="img" aria-label="周度消耗与ROAS的同步关系"><line x1="54" y1="238" x2="694" y2="238" stroke="#D7E2E6"/><polyline points="54.0,203.0 145.4,28.0 236.9,28.0 328.3,28.0 419.7,28.0 511.1,28.0 602.6,28.0 694.0,238.0" fill="none" stroke="#0877B5" stroke-width="2.25"/><text x="54" y="15" text-anchor="start" fill="#0877B5" font-size="11">广告消耗｜3,650.00—25,550.00</text><polyline points="54.0,28.0 145.4,28.0 236.9,28.0 328.3,28.0 419.7,28.0 511.1,28.0 602.6,28.0 694.0,28.0" fill="none" stroke="#E87924" stroke-width="2.25"/><text x="694" y="15" text-anchor="end" fill="#E87924" font-size="11">ROAS｜5.79—5.79</text><text x="54.0" y="260" text-anchor="middle" fill="#102C43" font-size="11">05-11</text><text x="419.7" y="260" text-anchor="middle" fill="#102C43" font-size="11">06-08</text><text x="694.0" y="260" text-anchor="middle" fill="#102C43" font-size="11">06-29</text></svg><figcaption><strong>图表解释</strong><p>消耗峰值是否伴随ROAS稳定或改善，是判断扩量质量的第一层信号。</p><small>2026-05-16 至 2026-06-29；来源：derived_weekly</small></figcaption></figure><div class="side-table"><table><thead><tr><th>周</th><th>消耗</th><th>归因收入</th><th>ROAS</th></tr></thead><tbody><tr><td>05-11</td><td>7300.0</td><td>42300.0</td><td>5.79</td></tr><tr><td>05-18</td><td>25550.0</td><td>148050.0</td><td>5.79</td></tr><tr><td>05-25</td><td>25550.0</td><td>148050.0</td><td>5.79</td></tr><tr><td>06-01</td><td>25550.0</td><td>148050.0</td><td>5.79</td></tr><tr><td>06-08</td><td>25550.0</td><td>148050.0</td><td>5.79</td></tr><tr><td>06-15</td><td>25550.0</td><td>148050.0</td><td>5.79</td></tr><tr><td>06-22</td><td>25550.0</td><td>148050.0</td><td>5.79</td></tr><tr><td>06-29</td><td>3650.0</td><td>21150.0</td><td>5.79</td></tr></tbody></table></div></div></div>
+    <div class="story-explanation"><h3>图表解释</h3><p>比较周度消耗与ROAS是否同步变化，并定位扩量后回报效率出现分化的时间段。</p></div>
+    <div class="story-layers"><h3>分层或案例</h3><ul><li>按广告系列复核消耗增量与ROAS变化</li><li>区分预算增长与转化效率变化对整体结果的贡献</li></ul></div>
+    <div class="story-boundaries"><h3>边界说明</h3><ul><li>归因收入受归因模型和窗口约束</li><li>趋势同步只能说明关联，不证明预算变化直接导致收入变化</li><li>归因收入受源数据中的归因模型与窗口约束。</li></ul></div>
+    </section><section class="story-section">
+    <div class="story-index">02 / 点击与转化效率</div>
+    <div class="business-question"><span>业务问题</span><p>当前效率问题主要发生在广告点击前，还是点击后的转化环节？</p></div>
+    <h2>点击效率不能替代对转化质量的判断</h2>
+    <div class="conclusion-callout"><strong>结论</strong><p>本期CTR为 2.47%、CPC为 ¥0.67、点击转化率为 0.46%；从曝光到归因转化的总体转化率为 0.011%。</p></div>
+    <div class="key-data"><h3>关键数据</h3><ul><li>CTR 2.47%</li><li>CPC ¥0.67</li><li>点击转化率 0.46%</li></ul></div>
+    <div class="story-figures"><div class="analysis-row"><figure class="chart-card"><header><div class="chart-label">图表 03</div><h3>广告触达至归因转化漏斗</h3><p>只展示源数据具备的连续阶段，缺失站内事件不补造</p><span>次数</span></header><svg viewBox="0 0 700 161" role="img" aria-label="广告触达至归因转化漏斗"><text x="0" y="33" fill="#102C43" font-size="13">曝光</text><rect x="150" y="18" width="470.0" height="22" fill="#0877B5"/><text x="628.0" y="33" fill="#102C43" font-size="12">9,855,000.00</text><text x="0" y="75" fill="#102C43" font-size="13">点击</text><rect x="150" y="60" width="11.6" height="22" fill="#E87924"/><text x="169.6" y="75" fill="#102C43" font-size="12">243,900.00</text><text x="150" y="96" fill="#E87924" font-size="11">CTR 2.47%</text><text x="0" y="117" fill="#102C43" font-size="13">归因转化</text><rect x="150" y="102" width="2.0" height="22" fill="#0877B5"/><text x="160.0" y="117" fill="#102C43" font-size="12">1,125.00</text></svg><figcaption><strong>图表解释</strong><p>曝光至点击转化率为 2.47%，点击至归因转化率为 0.46%；两段需要分别诊断。</p><small>2026-05-16 至 2026-06-29；来源：derived_funnel</small></figcaption></figure><div class="side-table"><table><thead><tr><th>阶段</th><th>数量</th><th>阶段说明</th></tr></thead><tbody><tr><td>曝光</td><td>9855000.0</td><td>广告触达</td></tr><tr><td>点击</td><td>243900.0</td><td>CTR 2.47%</td></tr><tr><td>归因转化</td><td>1125.0</td><td>点击转化率 0.46%</td></tr></tbody></table></div></div></div>
+    <div class="story-explanation"><h3>图表解释</h3><p>将曝光到点击、点击到归因转化拆开观察，避免使用单一CTR或CPC评价广告质量。</p></div>
+    <div class="story-layers"><h3>分层或案例</h3><ul><li>素材与受众匹配影响CTR和CPC</li><li>流量意图与落地页承接影响点击后的CVR</li></ul></div>
+    <div class="story-boundaries"><h3>边界说明</h3><ul><li>缺少会话、加购、结账等事件时，站内漏斗只能部分解释</li><li>不能将转化下降直接归因于落地页</li><li>缺少连续站内事件时，不能把转化变化直接归因于落地页。</li></ul></div>
+    </section><section class="story-section">
+    <div class="story-index">03 / 投放层级表现</div>
+    <div class="business-question"><span>业务问题</span><p>哪些广告系列正在拉动或拖累整体投放结果？</p></div>
+    <h2>广告系列之间的规模与效率分化需要优先复核</h2>
+    <div class="conclusion-callout"><strong>结论</strong><p>本期最高ROAS系列为“再营销”(10.00x，消耗 ¥22,500)；最低为“广泛拓新”(3.27x，消耗 ¥67,500)。</p></div>
+    <div class="key-data"><h3>关键数据</h3><ul><li>最高ROAS：再营销 10.00x</li><li>最低ROAS：广泛拓新 3.27x</li><li>最高消耗系列占本期消耗 41.1%</li></ul></div>
+    <div class="story-figures"><div class="analysis-row"><figure class="chart-card"><header><div class="chart-label">图表 02</div><h3>广告系列规模—效率矩阵</h3><p>横轴消耗、纵轴ROAS，识别高规模低回报对象</p><span>消耗：人民币元；ROAS：倍</span></header><svg viewBox="0 0 760 310" role="img" aria-label="广告系列规模—效率矩阵"><line x1="58" y1="244" x2="708" y2="244" stroke="#D7E2E6"/><line x1="58" y1="24" x2="58" y2="244" stroke="#D7E2E6"/><circle cx="708.0" cy="244.0" r="6" fill="#E87924" fill-opacity=".82"/><text x="716.0" y="237.0" fill="#102C43" font-size="11">广泛拓新</text><circle cx="285.5" cy="56.7" r="6" fill="#E87924" fill-opacity=".82"/><text x="293.5" y="49.7" fill="#102C43" font-size="11">标准购物</text><circle cx="253.0" cy="203.8" r="6" fill="#E87924" fill-opacity=".82"/><text x="261.0" y="196.8" fill="#102C43" font-size="11">品牌词防守</text><circle cx="58.0" cy="24.0" r="6" fill="#E87924" fill-opacity=".82"/><text x="66.0" y="17.0" fill="#102C43" font-size="11">再营销</text><text x="708" y="298" text-anchor="end" fill="#102C43" font-size="11">广告消耗</text><text x="8" y="24" fill="#102C43" font-size="11">ROAS</text></svg><figcaption><strong>图表解释</strong><p>右下区域的高消耗低ROAS系列应优先进入人工复核，而不是直接暂停。</p><small>2026-05-16 至 2026-06-29；来源：derived_campaign</small></figcaption></figure><div class="side-table"><table><thead><tr><th>广告系列</th><th>消耗</th><th>转化</th><th>ROAS</th><th>CPA</th></tr></thead><tbody><tr><td>广泛拓新</td><td>67500.0</td><td>315.0</td><td>3.27</td><td>214.29</td></tr><tr><td>标准购物</td><td>38250.0</td><td>405.0</td><td>9.0</td><td>94.44</td></tr><tr><td>品牌词防守</td><td>36000.0</td><td>180.0</td><td>4.5</td><td>200.0</td></tr><tr><td>再营销</td><td>22500.0</td><td>225.0</td><td>10.0</td><td>100.0</td></tr></tbody></table></div></div><div class="analysis-row"><figure class="chart-card"><header><div class="chart-label">图表 04</div><h3>广告系列ROAS排名</h3><p>排名仅用于确定复核顺序，需结合消耗与转化规模</p><span>倍</span></header><svg viewBox="0 0 700 203" role="img" aria-label="广告系列ROAS排名"><text x="0" y="33" fill="#102C43" font-size="13">再营销</text><rect x="150" y="18" width="470.0" height="22" fill="#E87924"/><text x="628.0" y="33" fill="#102C43" font-size="12">10.00</text><text x="150" y="54" fill="#E87924" font-size="11">最高回报</text><text x="0" y="75" fill="#102C43" font-size="13">标准购物</text><rect x="150" y="60" width="423.0" height="22" fill="#0877B5"/><text x="581.0" y="75" fill="#102C43" font-size="12">9.00</text><text x="0" y="117" fill="#102C43" font-size="13">品牌词防守</text><rect x="150" y="102" width="211.5" height="22" fill="#0877B5"/><text x="369.5" y="117" fill="#102C43" font-size="12">4.50</text><text x="0" y="159" fill="#102C43" font-size="13">广泛拓新</text><rect x="150" y="144" width="153.7" height="22" fill="#0877B5"/><text x="311.7" y="159" fill="#102C43" font-size="12">3.27</text></svg><figcaption><strong>图表解释</strong><p>高ROAS但规模很小的系列不应被直接解释为可无条件扩量。</p><small>2026-05-16 至 2026-06-29；来源：derived_campaign</small></figcaption></figure><div class="side-table"><table><thead><tr><th>广告系列</th><th>ROAS</th><th>消耗</th></tr></thead><tbody><tr><td>再营销</td><td>10.0</td><td>22500.0</td></tr><tr><td>标准购物</td><td>9.0</td><td>38250.0</td></tr><tr><td>品牌词防守</td><td>4.5</td><td>36000.0</td></tr><tr><td>广泛拓新</td><td>3.27</td><td>67500.0</td></tr></tbody></table></div></div></div>
+    <div class="story-explanation"><h3>图表解释</h3><p>先用规模—效率矩阵识别高消耗低回报对象，再用ROAS排名确定人工复核顺序。</p></div>
+    <div class="story-layers"><h3>分层或案例</h3><ul><li>高回报案例：再营销，消耗 ¥22,500</li><li>低回报案例：广泛拓新，消耗 ¥67,500</li><li>继续下钻广告组、素材、受众和版位</li></ul></div>
+    <div class="story-boundaries"><h3>边界说明</h3><ul><li>历史ROAS不代表未来边际ROAS</li><li>不得仅凭排名直接增加预算或暂停系列</li><li>系列表现是归因结果，不自动证明调整预算会产生同等边际回报。</li></ul></div>
+    </section><section class="story-section">
+    <div class="story-index">04 / 订单与商品价值</div>
+    <div class="business-question"><span>业务问题</span><p>广告归因转化是否形成了可实现的订单和商品价值？</p></div>
+    <h2>广告归因结果需要与实际订单价值交叉核对</h2>
+    <div class="conclusion-callout"><strong>结论</strong><p>本期完成订单成交额为 ¥808,950，订单完成率 84.9%、取消率 10.0%、客单价 ¥847；在商品成本覆盖 82.5% 的成交额范围内，理论毛利为 ¥349,350。</p></div>
+    <div class="key-data"><h3>关键数据</h3><ul><li>完成订单成交额 ¥808,950</li><li>订单完成率 84.9%，取消率 10.0%</li><li>客单价 ¥847，理论毛利 ¥349,350</li></ul></div>
+    <div class="story-figures"><div class="analysis-row"><figure class="chart-card"><header><div class="chart-label">图表 05</div><h3>品类成交额与理论毛利贡献</h3><p>用成交额排序，并在右侧表格核对销量、成本覆盖与理论毛利</p><span>人民币元</span></header><svg viewBox="0 0 700 245" role="img" aria-label="品类成交额与理论毛利贡献"><text x="0" y="33" fill="#102C43" font-size="13">箱包</text><rect x="150" y="18" width="470.0" height="22" fill="#E87924"/><text x="628.0" y="33" fill="#102C43" font-size="12">284,350.00</text><text x="150" y="54" fill="#E87924" font-size="11">成交额贡献最高</text><text x="0" y="75" fill="#102C43" font-size="13">运动</text><rect x="150" y="60" width="235.0" height="22" fill="#0877B5"/><text x="393.0" y="75" fill="#102C43" font-size="12">142,200.00</text><text x="0" y="117" fill="#102C43" font-size="13">数码</text><rect x="150" y="102" width="212.3" height="22" fill="#0877B5"/><text x="370.3" y="117" fill="#102C43" font-size="12">128,450.00</text><text x="0" y="159" fill="#102C43" font-size="13">家居</text><rect x="150" y="144" width="210.7" height="22" fill="#0877B5"/><text x="368.7" y="159" fill="#102C43" font-size="12">127,500.00</text><text x="0" y="201" fill="#102C43" font-size="13">服饰</text><rect x="150" y="186" width="209.0" height="22" fill="#0877B5"/><text x="367.0" y="201" fill="#102C43" font-size="12">126,450.00</text></svg><figcaption><strong>图表解释</strong><p>成交额领先不代表毛利贡献同样领先；成本覆盖不足时不应外推完整毛利。</p><small>来源：orders × products；理论毛利仅计算已匹配成本的订单，未扣除履约、税费和广告费用</small></figcaption></figure><div class="side-table"><table><thead><tr><th>品类</th><th>成交额</th><th>销量</th><th>成本覆盖</th><th>理论毛利</th></tr></thead><tbody><tr><td>箱包</td><td>284350.0</td><td>385.0</td><td>50.2%</td><td>94600.0</td></tr><tr><td>运动</td><td>142200.0</td><td>192.0</td><td>100.0%</td><td>103800.0</td></tr><tr><td>数码</td><td>128450.0</td><td>172.0</td><td>100.0%</td><td>25250.0</td></tr><tr><td>家居</td><td>127500.0</td><td>171.0</td><td>100.0%</td><td>59100.0</td></tr><tr><td>服饰</td><td>126450.0</td><td>171.0</td><td>100.0%</td><td>66600.0</td></tr></tbody></table></div></div></div>
+    <div class="story-explanation"><h3>图表解释</h3><p>通过订单状态或品类结构核对广告平台归因转化与实际完成订单之间的差异。</p></div>
+    <div class="story-layers"><h3>分层或案例</h3><ul><li>比较不同品类的成交额、销量、成本覆盖和理论毛利</li><li>核对取消及未完成订单对广告收入质量的影响</li></ul></div>
+    <div class="story-boundaries"><h3>边界说明</h3><ul><li>理论毛利成本覆盖率为 82.5%</li><li>理论毛利未扣除履约、退款、税费和广告费用</li><li>理论毛利只计算已匹配商品成本的完成订单，不含履约、退款、税费和广告费用。</li></ul></div>
+    </section><section class="story-section">
+    <div class="story-index">05 / 归因与渠道口径</div>
+    <div class="business-question"><span>业务问题</span><p>注册渠道能否直接作为广告获客渠道使用？</p></div>
+    <h2>注册渠道不能直接替代广告获客渠道</h2>
+    <div class="conclusion-callout"><strong>结论</strong><p>本期有 1,125 条订单记录可同时核对注册渠道与订单归因渠道，其中名称一致 315 条，占 28.0%；其余 810 条存在跨渠道或口径差异。</p></div>
+    <div class="key-data"><h3>关键数据</h3><ul><li>可核对订单记录 1,125 条</li><li>渠道名称一致 315 条</li><li>注册与订单归因渠道同名率 28.0%</li></ul></div>
+    <div class="story-figures"><div class="analysis-row"><figure class="chart-card"><header><div class="chart-label">图表 06</div><h3>注册渠道与订单归因渠道并非同一口径</h3><p>交叉矩阵用于识别跨渠道成交和字段定义差异</p><span>可核对订单记录</span></header><svg viewBox="0 0 324 198" role="img" aria-label="注册渠道与订单归因渠道并非同一口径"><text x="166.0" y="24" text-anchor="middle" fill="#102C43" font-size="11">Google Ads</text><rect x="120" y="42" width="90" height="32" fill="#008F76" fill-opacity="0.90"/><text x="166.0" y="63" text-anchor="middle" fill="#FFFFFF" font-size="10">225.0</text><rect x="120" y="76" width="90" height="32" fill="#008F76" fill-opacity="0.42"/><text x="166.0" y="97" text-anchor="middle" fill="#102C43" font-size="10">135.0</text><rect x="120" y="110" width="90" height="32" fill="#008F76" fill-opacity="0.42"/><text x="166.0" y="131" text-anchor="middle" fill="#102C43" font-size="10">135.0</text><rect x="120" y="144" width="90" height="32" fill="#008F76" fill-opacity="0.18"/><text x="166.0" y="165" text-anchor="middle" fill="#102C43" font-size="10">90.0</text><text x="258.0" y="24" text-anchor="middle" fill="#102C43" font-size="11">Meta Ads</text><rect x="212" y="42" width="90" height="32" fill="#008F76" fill-opacity="0.90"/><text x="258.0" y="63" text-anchor="middle" fill="#FFFFFF" font-size="10">225.0</text><rect x="212" y="76" width="90" height="32" fill="#008F76" fill-opacity="0.18"/><text x="258.0" y="97" text-anchor="middle" fill="#102C43" font-size="10">90.0</text><rect x="212" y="110" width="90" height="32" fill="#008F76" fill-opacity="0.18"/><text x="258.0" y="131" text-anchor="middle" fill="#102C43" font-size="10">90.0</text><rect x="212" y="144" width="90" height="32" fill="#008F76" fill-opacity="0.42"/><text x="258.0" y="165" text-anchor="middle" fill="#102C43" font-size="10">135.0</text><text x="0" y="63" fill="#102C43" font-size="11">Google Ads</text><text x="0" y="97" fill="#102C43" font-size="11">Meta Ads</text><text x="0" y="131" fill="#102C43" font-size="11">自然搜索</text><text x="0" y="165" fill="#102C43" font-size="11">邮件订阅</text></svg><figcaption><strong>图表解释</strong><p>可核对记录中仅 28.0% 的注册渠道与订单归因渠道名称一致，不能直接互相替代。</p><small>来源：users × orders；仅比较渠道名称，未重建完整多触点路径</small></figcaption></figure><div class="side-table"><table><thead><tr><th>注册渠道</th><th>主要订单归因渠道</th><th>可核对记录</th><th>同名占比</th></tr></thead><tbody><tr><td>Google Ads</td><td>Google Ads</td><td>450.0</td><td>50.0%</td></tr><tr><td>Meta Ads</td><td>Google Ads</td><td>225.0</td><td>40.0%</td></tr><tr><td>自然搜索</td><td>Google Ads</td><td>225.0</td><td>0.0%</td></tr><tr><td>邮件订阅</td><td>Meta Ads</td><td>225.0</td><td>0.0%</td></tr></tbody></table></div></div></div>
+    <div class="story-explanation"><h3>图表解释</h3><p>使用注册渠道×订单归因渠道交叉矩阵识别跨渠道成交和字段定义差异。</p></div>
+    <div class="story-layers"><h3>分层或案例</h3><ul><li>用户可能在一个渠道注册、由另一个广告渠道促成订单</li><li>注册来源定义与订单归因模型可能采用不同窗口</li></ul></div>
+    <div class="story-boundaries"><h3>边界说明</h3><ul><li>名称一致不代表获客口径等同</li><li>当前未重建完整广告触点时间序列</li><li>当前只比较渠道名称和用户关联结果，未重建完整多触点路径。</li></ul></div>
+    </section>
+<section class="notes-section"><div class="section-heading"><h2>口径与注释</h2><span>DEFINITIONS & LIMITS</span></div><div class="notes"><ul><li>指标与子数据集均由代码计算，候选结论引用 analysis.db。</li><li>前后周期各覆盖 45 个日历日；广告数据日期覆盖率分别为 100.0% 和 100.0%。</li><li>预算按报告覆盖日历天数折算；费用表存在审批字段时仅统计已批准费用。</li><li>注册渠道与广告获客渠道是两个口径；仅在用户键和渠道定义可核对时做关联分析。</li><li>本期商品成本覆盖 82.5% 的完成订单成交额；理论毛利不得外推到未覆盖部分。</li><li>归因收入受源数据中的归因模型与窗口约束。</li><li>缺少连续站内事件时，不能把转化变化直接归因于落地页。</li><li>系列表现是归因结果，不自动证明调整预算会产生同等边际回报。</li><li>理论毛利只计算已匹配商品成本的完成订单，不含履约、退款、税费和广告费用。</li><li>当前只比较渠道名称和用户关联结果，未重建完整多触点路径。</li></ul></div></section>
+</div>
+<footer class="report-footer"><span>广告数据分析报告</span><span>结论经人工审核后生成</span></footer>
+</main>
+<script>
+(() => {
+  const state = window.__adReportTheme;
+  const select = document.getElementById("themeSelect");
+  const current = document.getElementById("themeCurrent");
+  const themeLabel = (theme) => select.querySelector(`option[value="${theme}"]`)?.textContent || theme;
+  const showCurrent = (theme) => {
+    current.textContent = `当前：${themeLabel(theme)}`;
+    select.title = `当前主题：${themeLabel(theme)}`;
+  };
+  select.value = state.mode === "fixed" ? state.active : "random";
+  showCurrent(state.active);
+  select.addEventListener("change", () => {
+    if (select.value === "random") {
+      state.mode = "random";
+      state.active = state.drawBalanced();
+      try {
+        localStorage.setItem(state.modeKey, "random");
+        localStorage.removeItem("ad-report-theme");
+      } catch {}
+    } else {
+      state.mode = "fixed";
+      state.active = select.value;
+      try {
+        localStorage.setItem(state.modeKey, "fixed");
+        localStorage.setItem(state.fixedKey, state.active);
+        localStorage.setItem("ad-report-theme", state.active);
+      } catch {}
+    }
+    document.documentElement.dataset.theme = state.active;
+    showCurrent(state.active);
+  });
+})();
+</script>
+</body>
+</html>

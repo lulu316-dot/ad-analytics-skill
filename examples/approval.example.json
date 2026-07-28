@@ -1,0 +1,15 @@
+{
+  "status": "approved",
+  "approved_conclusion_ids": [
+    "C01",
+    "C02",
+    "C03",
+    "C04",
+    "C05"
+  ],
+  "resolved_questions": {
+    "Q04": "接受该分析边界",
+    "Q05": "接受该分析边界"
+  },
+  "edits": {}
+}

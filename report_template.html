@@ -1,0 +1,267 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>{{TITLE}}</title>
+<script>
+(() => {
+  const themes = ["ocean", "plum", "forest", "midnight", "terracotta", "graphite"];
+  const modeKey = "ad-report-theme-mode";
+  const fixedKey = "ad-report-theme-fixed";
+  const bagKey = "ad-report-theme-bag";
+  const randomInt = (ceiling) => {
+    if (!globalThis.crypto?.getRandomValues) return Math.floor(Math.random() * ceiling);
+    const range = 0x100000000;
+    const limit = range - (range % ceiling);
+    const value = new Uint32Array(1);
+    do { crypto.getRandomValues(value); } while (value[0] >= limit);
+    return value[0] % ceiling;
+  };
+  const shuffle = (items) => {
+    for (let i = items.length - 1; i > 0; i--) {
+      const j = randomInt(i + 1);
+      [items[i], items[j]] = [items[j], items[i]];
+    }
+    return items;
+  };
+  const drawBalanced = () => {
+    let bag = [];
+    try {
+      const stored = JSON.parse(localStorage.getItem(bagKey) || "[]");
+      if (Array.isArray(stored) && new Set(stored).size === stored.length && stored.every((item) => themes.includes(item))) {
+        bag = stored;
+      }
+    } catch {}
+    if (!bag.length) bag = shuffle([...themes]);
+    const theme = bag.pop();
+    try { localStorage.setItem(bagKey, JSON.stringify(bag)); } catch {}
+    return theme;
+  };
+  let mode = "random";
+  let active;
+  try {
+    const storedMode = localStorage.getItem(modeKey);
+    if (storedMode === "fixed" || storedMode === "random") mode = storedMode;
+    if (mode === "fixed") active = localStorage.getItem(fixedKey);
+  } catch {}
+  if (!themes.includes(active)) {
+    mode = "random";
+    active = drawBalanced();
+  }
+  try { localStorage.setItem(modeKey, mode); } catch {}
+  document.documentElement.dataset.theme = active;
+  window.__adReportTheme = { themes, mode, active, drawBalanced, modeKey, fixedKey };
+})();
+</script>
+<style>
+:root{
+  --navy:#0b2b45;--navy-2:#153b58;--teal:#008f76;--teal-soft:#eaf5f2;--blue:#0877b5;--orange:#e87924;
+  --ink:#102c43;--muted:#607789;--line:#d7e2e6;--page:#edf2f1;--white:#fff;--hero:#fff;
+  --panel:#f8fbfa;--panel-2:#f8fafb;--explain:#f5faf8;--decline:#c54c43;--quiet:#8da0ad;
+  --summary-accent:#71d6bf;--summary-text:#fff;--summary-muted:#d6e3eb;--footer-text:#afc2cf;
+  --ring-1:#e5f2ef;--ring-2:#f1f8f6;--decor-radius:50%;--shadow:rgba(11,43,69,.12);
+  --chart-1:#0877b5;--chart-2:#008f76;--chart-3:#e87924;--chart-4:#6faf9e;--chart-text:#102c43;
+  --sans:"Noto Sans SC","Microsoft YaHei",Arial,sans-serif;
+  --display:var(--sans);--mono:"IBM Plex Mono",Consolas,monospace
+}
+:root[data-theme="plum"]{
+  --navy:#42284f;--navy-2:#5d3b68;--teal:#8a4f79;--teal-soft:#f5eef5;--blue:#7256a8;--orange:#c99a52;
+  --ink:#3d2947;--muted:#76677d;--line:#e4d9e5;--page:#f1edf2;--white:#fff;--hero:#fff;
+  --panel:#faf7fa;--panel-2:#f8f4f8;--explain:#f7f1f6;--decline:#b94d5d;--quiet:#9b8b9f;
+  --summary-accent:#e3b96f;--summary-text:#fffaf5;--summary-muted:#eadfeb;--footer-text:#dacadd;
+  --ring-1:#eee5f1;--ring-2:#faf4eb;--shadow:rgba(66,40,79,.13);
+  --chart-1:#7256a8;--chart-2:#8a4f79;--chart-3:#c99a52;--chart-4:#ae8ab0;--chart-text:#3d2947;
+  --display:"Source Han Serif SC","Noto Serif SC","Songti SC",SimSun,serif
+}
+:root[data-theme="forest"]{
+  --navy:#123e32;--navy-2:#1d5545;--teal:#9b6b18;--teal-soft:#f2f1e5;--blue:#527c6a;--orange:#bd6d3c;
+  --ink:#173d34;--muted:#69766b;--line:#d9dccb;--page:#e9e9df;--white:#fffdf7;--hero:#fffdf7;
+  --panel:#f5f5ec;--panel-2:#f7f6ef;--explain:#f3f3e7;--decline:#a94f39;--quiet:#899187;
+  --summary-accent:#d2a74e;--summary-text:#fffdf5;--summary-muted:#dce7df;--footer-text:#c6d8ce;
+  --ring-1:#e7e5cf;--ring-2:#f2ead5;--decor-radius:0;--shadow:rgba(18,62,50,.12);
+  --chart-1:#527c6a;--chart-2:#9b6b18;--chart-3:#bd6d3c;--chart-4:#8aa596;--chart-text:#173d34;
+  --display:"Source Han Serif SC","Noto Serif SC","Songti SC",SimSun,serif
+}
+:root[data-theme="midnight"]{
+  --navy:#0d1d38;--navy-2:#172a4e;--teal:#45d7e8;--teal-soft:#11243f;--blue:#846dff;--orange:#ff9b70;
+  --ink:#edf4ff;--muted:#9cacbf;--line:#263b59;--page:#020817;--white:#081426;--hero:#081426;
+  --panel:#0d1b31;--panel-2:#0c192c;--explain:#0d2038;--decline:#ff777d;--quiet:#7689a1;
+  --summary-accent:#58dce9;--summary-text:#f6f9ff;--summary-muted:#b6c4d7;--footer-text:#8498b2;
+  --ring-1:#1d2d6d;--ring-2:#172655;--shadow:rgba(0,0,0,.4);
+  --chart-1:#45d7e8;--chart-2:#846dff;--chart-3:#ff9b70;--chart-4:#4fa9c6;--chart-text:#dce8f8
+}
+:root[data-theme="terracotta"]{
+  --navy:#4e3038;--navy-2:#68434b;--teal:#b66069;--teal-soft:#f8ece9;--blue:#687b94;--orange:#d69478;
+  --ink:#213449;--muted:#71808b;--line:#e8dad6;--page:#f2eeea;--white:#fffcf9;--hero:#fffcf9;
+  --panel:#fbf6f3;--panel-2:#faf5f2;--explain:#f8efec;--decline:#b84b55;--quiet:#9b8e8c;
+  --summary-accent:#eab0a0;--summary-text:#fffaf8;--summary-muted:#f1e2dd;--footer-text:#e6d3d2;
+  --ring-1:#f2dcd7;--ring-2:#f9ece8;--shadow:rgba(78,48,56,.12);
+  --chart-1:#687b94;--chart-2:#b66069;--chart-3:#d69478;--chart-4:#a88e9a;--chart-text:#213449
+}
+:root[data-theme="graphite"]{
+  --navy:#40575a;--navy-2:#526b6d;--teal:#748b76;--teal-soft:#eef3ee;--blue:#647e8a;--orange:#c29b71;
+  --ink:#293b45;--muted:#718087;--line:#dce3df;--page:#eef1ef;--white:#fff;--hero:#fff;
+  --panel:#f7f9f7;--panel-2:#f6f8f7;--explain:#f0f4f0;--decline:#b75e59;--quiet:#8b9692;
+  --summary-accent:#c7d4b9;--summary-text:#fafcfa;--summary-muted:#e0e8e4;--footer-text:#d3ded9;
+  --ring-1:#e3e9e4;--ring-2:#f0f3f0;--shadow:rgba(41,59,69,.12);
+  --chart-1:#647e8a;--chart-2:#748b76;--chart-3:#c29b71;--chart-4:#9caf9d;--chart-text:#293b45
+}
+*{box-sizing:border-box}
+html{background:var(--page);transition:background .2s ease}
+body{margin:0;background:var(--page);color:var(--ink);font:15px/1.72 var(--sans)}
+.page{max-width:1180px;margin:18px auto;background:var(--white);box-shadow:0 18px 46px var(--shadow);overflow:hidden}
+.theme-control{position:fixed;z-index:20;top:28px;right:max(16px,calc((100vw - 1180px)/2 + 18px));display:flex;align-items:center;gap:8px;padding:7px 9px;background:var(--white);border:1px solid var(--line);color:var(--muted);box-shadow:0 8px 24px var(--shadow);font:700 10px/1.3 var(--mono)}
+.theme-control select{border:0;outline:0;background:transparent;color:var(--ink);font:700 11px/1.3 var(--sans);cursor:pointer}
+.theme-current{padding-left:8px;border-left:1px solid var(--line);white-space:nowrap}
+.report-header{position:relative;min-height:380px;padding:64px 66px;background:var(--hero);overflow:hidden}
+.report-header:before,.report-header:after{content:"";position:absolute;border-radius:var(--decor-radius);border:54px solid var(--ring-1);right:-70px;top:-155px;width:330px;height:330px}
+.report-header:after{right:-5px;top:-90px;width:200px;height:200px;border-width:34px;border-color:var(--ring-2)}
+.header-inner{position:relative;z-index:1;max-width:820px}
+.brandline{color:var(--teal);font:700 12px/1.4 var(--mono);letter-spacing:.1em;margin-bottom:28px}
+.report-header h1{margin:0;max-width:830px;font:800 clamp(34px,4.8vw,58px)/1.18 var(--display);letter-spacing:-.03em}
+.meta{max-width:820px;margin-top:24px;color:var(--muted);font-size:14px}
+.summary-band{background:var(--navy);color:var(--summary-text);padding:44px 66px 52px}
+.summary-band h2{margin:0 0 22px;font:700 26px/1.3 var(--display)}
+.summary-band h2 span{color:var(--summary-accent)}
+.findings{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));border-top:1px solid rgba(255,255,255,.2);border-left:1px solid rgba(255,255,255,.2)}
+.finding{min-height:190px;padding:20px 18px;border-right:1px solid rgba(255,255,255,.2);border-bottom:1px solid rgba(255,255,255,.2)}
+.finding h3{margin:0 0 12px;color:var(--summary-accent);font-size:17px;line-height:1.45}
+.finding p{margin:0;color:var(--summary-muted);font-size:12px;line-height:1.7}
+.content{padding:0 66px 78px}
+.overview-section{padding-top:52px}
+.section-heading{display:flex;align-items:flex-end;justify-content:space-between;border-bottom:2px solid var(--navy);padding-bottom:12px;margin-bottom:24px}
+.section-heading h2{margin:0;font:700 29px/1.25 var(--display)}
+.section-heading span{color:var(--teal);font:700 11px/1.4 var(--mono);letter-spacing:.1em}
+.diagnosis-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}
+.diagnosis{border-top:3px solid var(--teal);background:var(--panel);padding:20px;min-height:155px}
+.diagnosis span{color:var(--teal);font:700 11px/1.4 var(--mono)}
+.diagnosis h3{margin:12px 0 7px;font-size:18px}
+.diagnosis p{margin:0;color:var(--muted);font-size:13px}
+.kpis{display:grid;grid-template-columns:repeat(4,1fr);border-top:1px solid var(--line);border-left:1px solid var(--line)}
+.kpi{min-height:190px;padding:20px;border-right:1px solid var(--line);border-bottom:1px solid var(--line)}
+.kpi-top{display:flex;justify-content:space-between;gap:8px;color:var(--muted);font-size:12px}
+.kpi-top b{font-size:11px}.kpi-top b.上升{color:var(--teal)}.kpi-top b.下降{color:var(--decline)}
+.kpi>strong{display:block;margin:20px 0 9px;color:var(--teal);font-size:34px;line-height:1;font-variant-numeric:tabular-nums}
+.compare{padding-top:9px;border-top:1px solid var(--line);font:600 11px/1.5 var(--mono)}
+.kpi p{margin:12px 0 8px;color:var(--muted);font-size:12px}.kpi small{color:var(--quiet);font-size:10px}
+.story-section{padding:68px 0 52px;border-top:18px solid var(--page)}
+.story-index{color:var(--teal);font:800 11px/1.4 var(--mono);letter-spacing:.11em;text-transform:uppercase}
+.business-question{display:flex;gap:18px;align-items:flex-start;margin:18px 0 8px;color:var(--muted)}
+.business-question span{flex:none;color:var(--teal);font:700 11px/1.5 var(--mono);padding-top:3px}
+.business-question p{margin:0;font-weight:600}
+.story-section>h2{max-width:900px;margin:10px 0 18px;font:700 31px/1.3 var(--display);letter-spacing:-.02em}
+.conclusion-callout{display:grid;grid-template-columns:52px 1fr;gap:12px;border-left:4px solid var(--teal);background:var(--teal-soft);padding:15px 18px;margin-bottom:20px}
+.conclusion-callout strong{color:var(--teal)}.conclusion-callout p{margin:0}
+.key-data{display:grid;grid-template-columns:110px 1fr;border-top:1px solid var(--line);border-bottom:1px solid var(--line);margin-bottom:26px}
+.key-data h3{margin:0;padding:15px 0;font-size:13px}
+.key-data ul{display:grid;grid-template-columns:repeat(3,1fr);gap:1px;margin:0;padding:0;list-style:none;background:var(--line)}
+.key-data li{background:var(--white);padding:15px;font-weight:700;color:var(--teal)}
+.story-figures{margin-top:8px}
+.analysis-row{display:grid;grid-template-columns:minmax(0,1.62fr) minmax(290px,1fr);border-top:2px solid var(--navy);margin-bottom:30px}
+.chart-card{margin:0;padding:22px 26px 18px 0}.chart-card header{position:relative;padding-right:100px}
+.chart-label{color:var(--teal);font:800 11px/1.4 var(--mono)}
+.chart-card h3{margin:9px 0 4px;font-size:18px}
+.chart-card header p{margin:0;color:var(--muted);font-size:12px}
+.chart-card header span{position:absolute;right:0;top:0;color:var(--quiet);font:600 10px/1.4 var(--mono)}
+.chart-card svg{display:block;width:100%;height:auto;margin:16px 0}
+.chart-card svg [fill="#0877B5"]{fill:var(--chart-1)!important}.chart-card svg [stroke="#0877B5"]{stroke:var(--chart-1)!important}
+.chart-card svg [fill="#008F76"]{fill:var(--chart-2)!important}.chart-card svg [stroke="#008F76"]{stroke:var(--chart-2)!important}
+.chart-card svg [fill="#E87924"]{fill:var(--chart-3)!important}.chart-card svg [stroke="#E87924"]{stroke:var(--chart-3)!important}
+.chart-card svg [fill="#6FAF9E"]{fill:var(--chart-4)!important}.chart-card svg [stroke="#6FAF9E"]{stroke:var(--chart-4)!important}
+.chart-card svg [fill="#102C43"]{fill:var(--chart-text)!important}.chart-card svg [stroke="#102C43"]{stroke:var(--chart-text)!important}
+.chart-card svg [stroke="#D7E2E6"]{stroke:var(--line)!important}
+.chart-card figcaption{border-top:1px solid var(--line);padding-top:11px}
+.chart-card figcaption strong{color:var(--teal);font-size:12px}
+.chart-card figcaption p{margin:4px 0;color:var(--muted);font-size:12px}.chart-card figcaption small{color:var(--quiet);font-size:10px}
+.side-table{border-left:1px solid var(--line);padding:24px 0 0 24px;overflow:auto}
+table{width:100%;border-collapse:collapse;font-size:11px;font-variant-numeric:tabular-nums}
+th{text-align:left;color:var(--muted);font:700 10px/1.4 var(--mono);border-bottom:1px solid var(--navy);padding:9px 7px}
+td{border-bottom:1px solid var(--line);padding:10px 7px}
+.story-explanation{border-left:4px solid var(--teal);background:var(--explain);padding:14px 18px;margin:18px 0}
+.story-explanation h3,.story-layers h3,.story-boundaries h3{margin:0 0 7px;font-size:14px}
+.story-explanation p{margin:0;color:var(--muted)}
+.story-layers{margin-top:24px}.story-layers ul{display:grid;grid-template-columns:repeat(2,1fr);gap:14px;margin:0;padding:0;list-style:none}
+.story-layers li{border-top:3px solid var(--blue);background:var(--panel-2);padding:16px;color:var(--muted)}
+.story-boundaries{margin-top:24px;border-top:1px solid var(--line);padding-top:15px}
+.story-boundaries ul{margin:0;padding-left:19px;color:var(--muted);font-size:12px}
+.notes-section{padding-top:64px;border-top:18px solid var(--page)}
+.notes{color:var(--muted);font-size:12px}.notes li{margin:7px 0}
+.report-footer{display:flex;justify-content:space-between;background:var(--navy);color:var(--footer-text);padding:16px 66px;font:600 10px/1.4 var(--mono);letter-spacing:.08em}
+@media(max-width:980px){.findings{grid-template-columns:repeat(2,1fr)}.kpis{grid-template-columns:repeat(2,1fr)}.diagnosis-grid{grid-template-columns:repeat(2,1fr)}}
+@media(max-width:760px){
+  .page{margin:0}.theme-control{top:10px;right:10px;padding:6px}.theme-control label,.theme-current{display:none}
+  .report-header{min-height:330px;padding:64px 24px 42px}.summary-band,.content{padding-left:24px;padding-right:24px}
+  .findings,.diagnosis-grid,.kpis,.key-data ul,.story-layers ul{grid-template-columns:1fr}.finding{min-height:auto}
+  .analysis-row{grid-template-columns:1fr}.side-table{border-left:0;border-top:1px solid var(--line);padding:18px 0}
+  .chart-card{padding-right:0}.key-data{grid-template-columns:1fr}.key-data h3{padding-bottom:6px}
+  .story-section>h2{font-size:25px}.business-question{display:block}.business-question span{display:block;margin-bottom:5px}
+  .conclusion-callout{grid-template-columns:1fr}.report-footer{padding:15px 24px}.report-footer span:last-child{display:none}
+}
+@media print{
+  html,body{background:#fff}.page{max-width:none;margin:0;box-shadow:none}.theme-control{display:none}
+  .summary-band,.report-footer{-webkit-print-color-adjust:exact;print-color-adjust:exact}.analysis-row,.story-layers,.conclusion-callout{break-inside:avoid}
+}
+</style>
+</head>
+<body>
+<div class="theme-control">
+  <label for="themeSelect">报告风格</label>
+  <select id="themeSelect" aria-label="选择报告风格">
+    <option value="random">随机均衡</option>
+    <option value="ocean">海盐蓝绿</option>
+    <option value="plum">柔和紫金</option>
+    <option value="forest">森林琥珀</option>
+    <option value="midnight">午夜靛蓝</option>
+    <option value="terracotta">杏桃玫瑰</option>
+    <option value="graphite">雾灰鼠尾草</option>
+  </select>
+  <span class="theme-current" id="themeCurrent" aria-live="polite"></span>
+</div>
+<main class="page">
+<header class="report-header"><div class="header-inner"><div class="brandline">广告数据分析 · 人工审核版</div><h1>{{TITLE}}</h1><div class="meta">{{META}}</div></div></header>
+<section class="summary-band"><h2><span>核心结论：</span>本期广告投放的主要变化</h2><div class="findings">{{CONCLUSIONS}}</div></section>
+<div class="content">
+<section class="overview-section"><div class="section-heading"><h2>可能性诊断</h2><span>DIAGNOSIS</span></div><div class="diagnosis-grid">{{DIAGNOSES}}</div></section>
+<section class="overview-section"><div class="section-heading"><h2>主要指标</h2><span>CORE METRICS</span></div><div class="kpis">{{KPIS}}</div></section>
+{{SECTIONS}}
+<section class="notes-section"><div class="section-heading"><h2>口径与注释</h2><span>DEFINITIONS & LIMITS</span></div><div class="notes"><ul>{{NOTES}}</ul></div></section>
+</div>
+<footer class="report-footer"><span>广告数据分析报告</span><span>结论经人工审核后生成</span></footer>
+</main>
+<script>
+(() => {
+  const state = window.__adReportTheme;
+  const select = document.getElementById("themeSelect");
+  const current = document.getElementById("themeCurrent");
+  const themeLabel = (theme) => select.querySelector(`option[value="${theme}"]`)?.textContent || theme;
+  const showCurrent = (theme) => {
+    current.textContent = `当前：${themeLabel(theme)}`;
+    select.title = `当前主题：${themeLabel(theme)}`;
+  };
+  select.value = state.mode === "fixed" ? state.active : "random";
+  showCurrent(state.active);
+  select.addEventListener("change", () => {
+    if (select.value === "random") {
+      state.mode = "random";
+      state.active = state.drawBalanced();
+      try {
+        localStorage.setItem(state.modeKey, "random");
+        localStorage.removeItem("ad-report-theme");
+      } catch {}
+    } else {
+      state.mode = "fixed";
+      state.active = select.value;
+      try {
+        localStorage.setItem(state.modeKey, "fixed");
+        localStorage.setItem(state.fixedKey, state.active);
+        localStorage.setItem("ad-report-theme", state.active);
+      } catch {}
+    }
+    document.documentElement.dataset.theme = state.active;
+    showCurrent(state.active);
+  });
+})();
+</script>
+</body>
+</html>

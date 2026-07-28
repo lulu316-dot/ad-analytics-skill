@@ -1,0 +1,4 @@
+interface:
+  display_name: "广告数据分析报告"
+  short_description: "从 Excel 生成可审核的中文广告分析 HTML 报告"
+  default_prompt: "使用 $ad-analytics-skill 分析广告 Excel，先输出审核包，等待我批准后再生成 HTML 报告。"
